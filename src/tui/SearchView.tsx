@@ -105,11 +105,11 @@ export function SearchView({ userId, filter, total, saltLen, onComplete }: Props
   }, { isActive: done })
 
   const filterDesc = Object.entries(filter)
-    .filter(([, v]) => v !== undefined)
+    .filter(([, v]) => v !== undefined && !(Array.isArray(v) && v.length === 0))
     .map(([k, v]) => {
-      if (k === 'minStat' && typeof v === 'object' && v !== null) {
-        const stat = v as { name: string; value: number }
-        return `${stat.name}>=${stat.value}`
+      if ((k === 'minStats' || k === 'maxStats') && Array.isArray(v)) {
+        const prefix = k === 'minStats' ? '>=' : '<='
+        return (v as { name: string; value: number }[]).map(s => `${s.name}${prefix}${s.value}`).join(', ')
       }
       return `${k}=${v}`
     })

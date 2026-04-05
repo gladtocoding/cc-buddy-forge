@@ -53,7 +53,8 @@ export type SearchFilter = {
   eye?: Eye
   hat?: Hat
   shiny?: boolean
-  minStat?: { name: StatName; value: number }
+  minStats?: { name: StatName; value: number }[]
+  maxStats?: { name: StatName; value: number }[]
 }
 
 export type SearchResult = {

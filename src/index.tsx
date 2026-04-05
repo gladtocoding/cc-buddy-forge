@@ -91,6 +91,11 @@ function applySaltSelection({
   }
 }
 
+/** Collect repeated --min-stat / --max-stat values into an array (supports comma-separated) */
+function collectStat(value: string, previous: string[]): string[] {
+  return previous.concat(value.split(',').map(s => s.trim()).filter(Boolean))
+}
+
 const program = new Command()
   .name('ccbf')
   .description('🔨 Forge your ideal Claude Code buddy by finding the perfect salt')
@@ -160,7 +165,8 @@ program
   .option('--eye <eye>', 'Target eye style')
   .option('--hat <hat>', `Target hat (${HATS.join(', ')})`)
   .option('--shiny', 'Only find shiny pets')
-  .option('--min-stat <stat:value>', 'Minimum stat value (e.g., WISDOM:80)')
+  .option('--min-stat <stat:value>', 'Minimum stat (e.g., WISDOM:80 or "DEBUGGING:90,PATIENCE:70")', collectStat, [])
+  .option('--max-stat <stat:value>', 'Maximum stat (e.g., CHAOS:30 or "CHAOS:30,SNARK:50")', collectStat, [])
   .option('--total <n>', 'Number of salts to try', '1000000')
   .option('--user-id <id>', 'Override userId (auto-detected by default)')
   .option('--binary <path>', 'Path to claude binary (auto-detected for Enter-to-apply)')
@@ -185,13 +191,25 @@ program
     if (opts.eye) filter.eye = opts.eye as Eye
     if (opts.hat) filter.hat = opts.hat as Hat
     if (opts.shiny) filter.shiny = true
-    if (opts.minStat) {
-      const [name, val] = opts.minStat.split(':')
-      if (!STAT_NAMES.includes(name as StatName) || !val) {
-        console.error(`Invalid --min-stat. Use format: STAT_NAME:value`)
-        process.exit(1)
-      }
-      filter.minStat = { name: name as StatName, value: parseInt(val, 10) }
+    if (opts.minStat && opts.minStat.length > 0) {
+      filter.minStats = opts.minStat.map((s: string) => {
+        const [name, val] = s.split(':')
+        if (!STAT_NAMES.includes(name as StatName) || !val) {
+          console.error(`Invalid --min-stat "${s}". Use format: STAT_NAME:value`)
+          process.exit(1)
+        }
+        return { name: name as StatName, value: parseInt(val, 10) }
+      })
+    }
+    if (opts.maxStat && opts.maxStat.length > 0) {
+      filter.maxStats = opts.maxStat.map((s: string) => {
+        const [name, val] = s.split(':')
+        if (!STAT_NAMES.includes(name as StatName) || !val) {
+          console.error(`Invalid --max-stat "${s}". Use format: STAT_NAME:value`)
+          process.exit(1)
+        }
+        return { name: name as StatName, value: parseInt(val, 10) }
+      })
     }
 
     const total = parseInt(opts.total, 10)

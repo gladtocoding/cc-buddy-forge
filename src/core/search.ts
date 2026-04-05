@@ -10,9 +10,15 @@ function matchesFilter(result: SearchResult, filter: SearchFilter): boolean {
   if (filter.eye && bones.eye !== filter.eye) return false
   if (filter.hat && bones.hat !== filter.hat) return false
   if (filter.shiny !== undefined && bones.shiny !== filter.shiny) return false
-  if (filter.minStat) {
-    const val = bones.stats[filter.minStat.name]
-    if (val < filter.minStat.value) return false
+  if (filter.minStats) {
+    for (const { name, value } of filter.minStats) {
+      if (bones.stats[name] < value) return false
+    }
+  }
+  if (filter.maxStats) {
+    for (const { name, value } of filter.maxStats) {
+      if (bones.stats[name] > value) return false
+    }
   }
   return true
 }
